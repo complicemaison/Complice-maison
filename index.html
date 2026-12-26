@@ -58,5 +58,169 @@ Ton espace pour la famille, les rendez-vous et les choses à ne pas oublier.
 </div>
 </main>
 <footer>Complice Maison · Ton quotidien, mieux organisé ❤️</footer>
+<section id="gestion-clients" style="padding:20px; margin:20px auto; max-width:700px; background:#fff4ed; border-radius:18px; color:#493d3a;">
+  <h2>🧡 Mes clients</h2>
+  <p>Ajoute et consulte tes fiches clients.</p>
+
+  <form id="clientForm">
+    <input type="hidden" id="clientId">
+
+    <label>Nom du client</label>
+    <input id="clientName" required placeholder="Nom du client" style="width:100%;padding:12px;margin:6px 0 14px;">
+
+    <label>Téléphone</label>
+    <input id="clientPhone" placeholder="Téléphone" style="width:100%;padding:12px;margin:6px 0 14px;">
+
+    <label>Adresse</label>
+    <input id="clientAddress" placeholder="Adresse" style="width:100%;padding:12px;margin:6px 0 14px;">
+
+    <label>Tarif du ménage ($)</label>
+    <input id="clientPrice" type="number" min="0" step="0.01" placeholder="0,00" style="width:100%;padding:12px;margin:6px 0 14px;">
+
+    <label>Fréquence</label>
+    <select id="clientFrequency" style="width:100%;padding:12px;margin:6px 0 14px;">
+      <option>Chaque semaine</option>
+      <option>Aux deux semaines</option>
+      <option>Aux trois semaines</option>
+      <option>Chaque mois</option>
+      <option>Occasionnel</option>
+    </select>
+
+    <label>Notes</label>
+    <textarea id="clientNotes" placeholder="Notes sur le ménage..." style="width:100%;padding:12px;margin:6px 0 14px;"></textarea>
+
+    <button type="submit" style="padding:13px 20px;background:#f29b78;color:white;border:0;border-radius:12px;font-weight:bold;">
+      Enregistrer le client
+    </button>
+    <button type="button" id="cancelEdit" style="display:none;padding:13px;background:#ddd;border:0;border-radius:12px;">
+      Annuler
+    </button>
+  </form>
+
+  <h3>Mes fiches</h3>
+  <div id="clientList">Aucun client pour le moment.</div>
+</section>
+
+<script>
+(function () {
+  const storageKey = "compliceMaisonClientsEssai";
+  let clients = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+  const form = document.getElementById("clientForm");
+  const list = document.getElementById("clientList");
+  const cancel = document.getElementById("cancelEdit");
+
+  const fields = {
+    id: document.getElementById("clientId"),
+    name: document.getElementById("clientName"),
+    phone: document.getElementById("clientPhone"),
+    address: document.getElementById("clientAddress"),
+    price: document.getElementById("clientPrice"),
+    frequency: document.getElementById("clientFrequency"),
+    notes: document.getElementById("clientNotes")
+  };
+
+  function save() {
+    localStorage.setItem(storageKey, JSON.stringify(clients));
+  }
+
+  function showClients() {
+    list.replaceChildren();
+
+    if (!clients.length) {
+      list.textContent = "Aucun client pour le moment.";
+      return;
+    }
+
+    clients.forEach(client => {
+      const card = document.createElement("div");
+      card.style.cssText = "background:white;padding:14px;margin:12px 0;border-radius:12px;";
+
+      const title = document.createElement("h3");
+      title.textContent = client.name;
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Téléphone : " + client.phone +
+        " | Adresse : " + client.address +
+        " | Tarif : " + client.price + " $" +
+        " | Fréquence : " + client.frequency;
+
+      const notes = document.createElement("p");
+      notes.textContent = "Notes : " + client.notes;
+
+      const edit = document.createElement("button");
+      edit.textContent = "Modifier";
+      edit.onclick = () => editClient(client.id);
+
+      const remove = document.createElement("button");
+      remove.textContent = "Supprimer";
+      remove.style.marginLeft = "8px";
+      remove.onclick = () => {
+        if (confirm("Supprimer cette fiche?")) {
+          clients = clients.filter(item => item.id !== client.id);
+          save();
+          showClients();
+        }
+      };
+
+      card.append(title, details, notes, edit, remove);
+      list.appendChild(card);
+    });
+  }
+
+  function editClient(id) {
+    const client = clients.find(item => item.id === id);
+    if (!client) return;
+
+    fields.id.value = client.id;
+    fields.name.value = client.name;
+    fields.phone.value = client.phone;
+    fields.address.value = client.address;
+    fields.price.value = client.price;
+    fields.frequency.value = client.frequency;
+    fields.notes.value = client.notes;
+    cancel.style.display = "inline-block";
+
+    form.scrollIntoView({ behavior: "smooth" });
+  }
+
+  form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const client = {
+      id: fields.id.value || String(Date.now()),
+      name: fields.name.value.trim(),
+      phone: fields.phone.value.trim(),
+      address: fields.address.value.trim(),
+      price: fields.price.value,
+      frequency: fields.frequency.value,
+      notes: fields.notes.value.trim()
+    };
+
+    const index = clients.findIndex(item => item.id === client.id);
+
+    if (index >= 0) {
+      clients[index] = client;
+    } else {
+      clients.push(client);
+    }
+
+    save();
+    form.reset();
+    fields.id.value = "";
+    cancel.style.display = "none";
+    showClients();
+  });
+
+  cancel.addEventListener("click", function() {
+    form.reset();
+    fields.id.value = "";
+    cancel.style.display = "none";
+  });
+
+  showClients();
+})();
+</script>
 </body>
 </html>
